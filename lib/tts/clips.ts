@@ -180,6 +180,61 @@ export async function syncQuizAudio(quizId: string): Promise<AudioSyncResult | n
   return ensureClips(quizClipRequests(quiz));
 }
 
+// A request can stop at the per-request character cap; a quiz is repeated while each round makes progress.
+const MAX_ROUNDS_PER_QUIZ = 5;
+
+export type BackfillResult = {
+  enabled: boolean;
+  quizzes: number;
+  /** Quizzes whose every clip exists (text over the per-text cap aside). */
+  complete: number;
+  generated: number;
+  failed: number;
+  monthlyCapReached: boolean;
+  /** The time budget ran out; the next run continues where this one stopped. */
+  outOfTime: boolean;
+};
+
+/**
+ * Creates the missing audio of every quiz, so nobody has to open quizzes for it: existing quizzes
+ * after the first deploy, clips that failed, and everything again after a voice change. Runs from
+ * the nightly cron, within the same limits as a quiz save. Quizzes already complete cost one query.
+ */
+export async function syncAllQuizAudio(deadline: number): Promise<BackfillResult> {
+  const result: BackfillResult = {
+    enabled: getTtsApiKey() !== null,
+    quizzes: 0,
+    complete: 0,
+    generated: 0,
+    failed: 0,
+    monthlyCapReached: false,
+    outOfTime: false,
+  };
+  if (!result.enabled) return result;
+
+  const quizzes = await prisma.quiz.findMany({ orderBy: { createdAt: "asc" }, select: quizTextSelect });
+  result.quizzes = quizzes.length;
+  for (const quiz of quizzes) {
+    if (Date.now() > deadline) {
+      result.outOfTime = true;
+      break;
+    }
+    const requests = quizClipRequests(quiz);
+    for (let round = 0; round < MAX_ROUNDS_PER_QUIZ; round += 1) {
+      const sync = await ensureClips(requests);
+      result.generated += sync.generated;
+      result.failed += sync.failed;
+      if (sync.monthlyCapReached) {
+        result.monthlyCapReached = true;
+        return result;
+      }
+      if (sync.ready + sync.tooLong >= sync.total) result.complete += 1;
+      if (sync.deferred === 0 || sync.generated === 0 || Date.now() > deadline) break;
+    }
+  }
+  return result;
+}
+
 export type AudioStatus = { enabled: boolean; total: number; ready: number };
 
 export async function quizAudioStatus(quizId: string): Promise<AudioStatus | null> {

@@ -82,11 +82,13 @@ If direct browser uploads fail and fall back to server-side upload, configure CO
 Quiz read-aloud audio (Google Cloud Text-to-Speech), optional:
 
 - `GOOGLE_TTS_API_KEY` — server-only API key. Without it, quizzes work as before and show no speaker buttons. Never prefix it with `NEXT_PUBLIC_`.
-- `GOOGLE_TTS_VOICE` — optional Chirp 3 HD voice name without the language prefix, for example `Aoede` (default), `Kore` or `Charon`. Changing it regenerates every clip the next time each quiz is opened in the admin.
+- `GOOGLE_TTS_VOICE` — optional Chirp 3 HD voice name without the language prefix, for example `Aoede` (default), `Kore` or `Charon`. Changing it regenerates every clip in the next nightly run.
 
 Audio is generated only from admin routes (`/api/quizzes/[quizId]/audio`), only for text that has no clip yet, and within the caps in `lib/tts/limits.ts`: 1,000 characters per text, 12,000 per request and 200,000 per month, counted in the `TtsUsage` table. Clips are stored in the bucket under `assets/audio/tts/` and always served through `/api/s3/file/...`. On the Google side, restrict the key to the Cloud Text-to-Speech API and set a budget alert; Google budgets only alert, so the in-app caps are what stop spending.
 
-To create audio for existing quizzes after deploying, open each quiz in the admin: missing audio is created when the quiz opens.
+- `CRON_SECRET` — required for the nightly audio job. Any long random string (`openssl rand -hex 32`); Vercel sends it to the cron route automatically.
+
+Audio is created automatically: when an admin saves a question, and every night at 09:00 UTC by the Vercel cron in `vercel.json` (`/api/cron/quiz-audio`). The nightly job fills in whatever is missing: every existing quiz after the first deploy, clips that failed, and all clips after a `GOOGLE_TTS_VOICE` change. It uses the same character limits as a save.
 
 Payments, when enabled:
 

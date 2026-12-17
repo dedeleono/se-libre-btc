@@ -24,6 +24,8 @@ const API_ACCESS: Record<string, Partial<Record<Method, Access>>> = {
   "cohorts/[cohortId]/live-sessions/route.ts": { POST: "ADMIN" },
   "cohorts/[cohortId]/route.ts": { PATCH: "ADMIN", DELETE: "ADMIN" },
   "cohorts/route.ts": { POST: "ADMIN" },
+  // No session: Vercel Cron authenticates with CRON_SECRET, checked in the handler.
+  "cron/quiz-audio/route.ts": { GET: "PUBLIC" },
   "contact/route.ts": { POST: "PUBLIC" },
   "courses/[courseId]/attachments/[attachmentId]/route.ts": { DELETE: "ADMIN" },
   "courses/[courseId]/attachments/route.ts": { POST: "ADMIN" },
