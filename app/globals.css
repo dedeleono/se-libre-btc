@@ -2734,3 +2734,69 @@ hr.selected {
 .dark .floating-text-format-popup button.popup-item.active,
 .dark .floating-text-format-popup button.popup-item:hover:not([disabled]) { background-color: hsl(var(--secondary)); }
 .dark .floating-text-format-popup :is(i.format, .divider) { filter: invert(1); }
+
+/* Quiz: read-aloud buttons and the all-correct celebration.
+   Entrances use the strong ease-out; the celebration is a rare moment, so it gets a little more time. */
+@keyframes dl-invite {
+  0%, 100% { transform: none; }
+  45% { transform: scale(1.05); }
+}
+@keyframes dl-listen-ring {
+  from { opacity: 0.9; transform: scale(1); }
+  to { opacity: 0; transform: scale(1.45); }
+}
+@keyframes dl-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.dl-invite { animation: dl-invite 420ms cubic-bezier(0.77, 0, 0.175, 1) 1; }
+.dl-listen[data-playing]::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: 9999px;
+  border: 2px solid var(--naranja-500);
+  animation: dl-listen-ring 1.2s cubic-bezier(0.23, 1, 0.32, 1) infinite;
+  pointer-events: none;
+}
+
+/* Full-screen celebration. The screen arrives fast; its parts follow in a short stagger. */
+@keyframes dl-cel-in {
+  from { opacity: 0; transform: scale(1.03); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes dl-cel-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@keyframes dl-cel-item-in {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes dl-cel-badge-in {
+  0% { opacity: 0; transform: scale(0.4) rotate(-20deg); }
+  55% { opacity: 1; transform: scale(1.12) rotate(4deg); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes dl-cel-spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
+
+.dl-cel[data-state="open"] { animation: dl-cel-in 260ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+.dl-cel[data-state="closed"] { animation: dl-cel-out 160ms ease-in both; }
+.dl-cel-item { animation: dl-cel-item-in 420ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+.dl-cel-badge { animation: dl-cel-badge-in 560ms cubic-bezier(0.23, 1, 0.32, 1) 40ms both; }
+.dl-cel-rays {
+  background: repeating-conic-gradient(from 0deg, rgba(247, 147, 26, 0.16) 0deg 9deg, rgba(247, 147, 26, 0) 9deg 18deg);
+  -webkit-mask-image: radial-gradient(circle, #000 0%, rgba(0, 0, 0, 0.5) 16%, transparent 40%);
+  mask-image: radial-gradient(circle, #000 0%, rgba(0, 0, 0, 0.5) 16%, transparent 40%);
+  animation: dl-cel-spin 60s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dl-cel[data-state="open"],
+  .dl-cel-item,
+  .dl-cel-badge { animation: dl-fade-in 200ms ease both; }
+  .dl-cel-rays { animation: none; transform: translate(-50%, -50%); }
+  .dl-invite { animation: none; }
+  .dl-listen[data-playing]::before { animation: none; opacity: 1; inset: -4px; }
+}

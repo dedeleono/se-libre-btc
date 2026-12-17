@@ -10,11 +10,10 @@ import {
 } from "@/components/ui/accordion";
 import { CourseSidebarItem } from "./course-sidebar-item";
 import type { ChapterAccess } from "@/lib/chapter-access-rule";
-import { countChapters, type CourseNavTree } from "@/lib/course-nav-tree";
+import type { CourseNavTree } from "@/lib/course-nav-tree";
 import { cn } from "@/lib/utils";
 import GuateLibreLogo from "@/components/guate-libre-logo";
 import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
 import { useLocale } from "@/lib/i18n";
 
 interface CourseSidebarProps {
@@ -22,7 +21,6 @@ interface CourseSidebarProps {
   isAuthenticated: boolean;
   currentUserRole?: string | null;
   chapterAccess: Record<string, ChapterAccess>;
-  progressCount: number;
 }
 
 export const CourseSidebar = ({
@@ -30,12 +28,8 @@ export const CourseSidebar = ({
   isAuthenticated,
   currentUserRole,
   chapterAccess,
-  progressCount,
 }: CourseSidebarProps) => {
   const { t } = useLocale();
-  const totalChapters = countChapters(course);
-  const progressValue =
-    totalChapters > 0 ? Math.round((progressCount / totalChapters) * 100) : 0;
   const canReturnToDashboard = isAuthenticated && currentUserRole === "STUDENT";
 
   return (
@@ -57,20 +51,6 @@ export const CourseSidebar = ({
         )}
         <div className="page-eyebrow">{t.admin.lesson}</div>
         <p className="dl-display mt-3 text-3xl text-balance">{course.title}</p>
-        {isAuthenticated && totalChapters > 0 && (
-          <div className="mt-5 flex flex-col gap-2">
-            <div className="flex items-center justify-between text-xs font-bold uppercase tracking-[0.08em] text-muted-foreground">
-              <span>{t.course.courseProgress}</span>
-              <span className="tabular-nums">
-                {progressCount}/{totalChapters}
-              </span>
-            </div>
-            <Progress
-              value={progressValue}
-              className="h-2 rounded-[2px] border border-foreground bg-secondary"
-            />
-          </div>
-        )}
       </div>
       <div className="flex flex-col w-full">
         <Accordion type="single" collapsible className="w-full">

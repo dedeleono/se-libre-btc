@@ -4,7 +4,7 @@ import { CourseSidebar } from "./_components/course-sidebar";
 import { CourseNavbar } from "./_components/course-navbar";
 import { hasCourseEnrollmentAccess } from "@/lib/chapter-access";
 import { resolveChapterAccess, type ChapterAccess } from "@/lib/chapter-access-rule";
-import { countCompletedChapters, findChapter } from "@/lib/course-nav-tree";
+import { findChapter } from "@/lib/course-nav-tree";
 import { getCourseNavTree } from "@/lib/get-course-nav-tree";
 import { headers } from "next/headers";
 import { PreviewAccessCheck } from "./_components/preview-access-check";
@@ -53,7 +53,6 @@ const CourseLayout = async (props: {
         }),
       ]),
   );
-  const progressCount = userId ? countCompletedChapters(tree) : 0;
 
   // Signed-out visitors on a chapter route: the chapter page handles preview access.
   const previewChapter =
@@ -70,7 +69,6 @@ const CourseLayout = async (props: {
       <div className="fixed inset-x-0 top-0 z-50 h-16 w-full md:pl-80">
         <CourseNavbar
           course={tree}
-          progressCount={progressCount}
           chapterAccess={chapterAccess}
         />
       </div>
@@ -80,7 +78,6 @@ const CourseLayout = async (props: {
           isAuthenticated={!!session?.user}
           currentUserRole={role}
           chapterAccess={chapterAccess}
-          progressCount={progressCount}
         />
       </div>
       <main className="dl-stamped h-full w-full max-w-full pt-16 md:pl-80">

@@ -10,11 +10,13 @@ import { ContentViewer } from "./_components/content-viewer";
 import { resolveFinalQuiz } from "@/lib/certificate-eligibility";
 import { hasCourseEnrollmentAccess } from "@/lib/chapter-access";
 import { resolveChapterAccess } from "@/lib/chapter-access-rule";
-import { findChapter, findNextPublishedChapterId } from "@/lib/course-nav-tree";
+import { countChapters, countCompletedChapters, findChapter, findNextPublishedChapterId } from "@/lib/course-nav-tree";
+import { progressPercent } from "@/lib/course-progress";
 import { getCourseNavTree } from "@/lib/get-course-nav-tree";
 import { QuizPlayer } from "./_components/quiz-player";
 import { toQuizForPlayer } from "@/lib/quiz-dto";
-import { getServerMessages } from "@/lib/i18n-server";
+import { getServerLocale, getServerMessages } from "@/lib/i18n-server";
+import { quizPlayerAudio } from "@/lib/tts/clips";
 
 const ChapterPage = async (
   props: {
@@ -147,6 +149,11 @@ const ChapterPage = async (
 
   const nextChapterId = findNextPublishedChapterId(tree, chapter.id) ?? undefined;
   const isCompleted = navChapter.isCompleted;
+  const progress = Math.round(progressPercent(countCompletedChapters(tree), countChapters(tree)));
+  const quizAudio =
+    chapter.type === ChapterType.QUIZ && chapter.quiz
+      ? await quizPlayerAudio(chapter.quiz, await getServerLocale())
+      : null;
 
   return (
     <div className="flex flex-col h-full">
@@ -160,9 +167,11 @@ const ChapterPage = async (
       )}
       {chapter.type === ChapterType.QUIZ ? (
         <QuizPlayer
-          quiz={toQuizForPlayer(chapter.quiz!, { isFinalExam })}
+          quiz={toQuizForPlayer(chapter.quiz!, { isFinalExam, audioUrl: quizAudio?.audioUrl })}
           courseId={params.courseId}
           nextChapterId={nextChapterId}
+          progress={progress}
+          celebrationAudioUrl={quizAudio?.celebrationAudioUrl ?? null}
         />
       ) : (
         <ContentViewer
@@ -174,6 +183,7 @@ const ChapterPage = async (
           courseId={params.courseId}
           nextChapterId={nextChapterId}
           completeOnEnd={!isCompleted}
+          progress={progress}
           description={chapter.description as string}
           attachments={chapter.attachments}
           chapterId={chapter.id}

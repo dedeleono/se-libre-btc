@@ -1,17 +1,27 @@
 import type { QuizQuestionType } from "@prisma/client";
 
+import { optionDisplayText, optionSpeechText, questionDisplayText, questionSpeechText } from "./quiz-speech";
 import { PERFECT_SCORE, quizGrading, type QuizGrading } from "./quiz-scoring";
 
 export { PERFECT_SCORE };
 
 export type QuizQuestionForPlayer = {
   id: string;
+  /** Without any number the admin typed in front; the player numbers questions itself. */
   prompt: string;
   type: QuizQuestionType;
   allowsMultiple: boolean;
   points: number;
-  options: { id: string; content: string }[];
+  /** The question read aloud, or null when its audio hasn't been generated. */
+  audioUrl: string | null;
+  /** `content` is without any typed "A)" prefix; the player letters options by position. */
+  options: { id: string; content: string; audioUrl: string | null }[];
 };
+
+/** Finds the stored clip for a spoken text. Without one, the player shows no speaker for it. */
+export type ClipUrlResolver = (speechText: string) => string | null;
+
+const noAudio: ClipUrlResolver = () => null;
 
 export type QuizForPlayer = {
   id: string;
@@ -74,8 +84,9 @@ export function toQuizForPlayer(
     passingScore: number;
     questions: QuestionSource[];
   },
-  context: { isFinalExam: boolean }
+  context: { isFinalExam: boolean; audioUrl?: ClipUrlResolver }
 ): QuizForPlayer {
+  const audioUrl = context.audioUrl ?? noAudio;
   return {
     id: quiz.id,
     title: quiz.title,
@@ -86,11 +97,16 @@ export function toQuizForPlayer(
     totalPoints: quiz.questions.reduce((sum, question) => sum + question.points, 0),
     questions: quiz.questions.map((question) => ({
       id: question.id,
-      prompt: question.prompt,
+      prompt: questionDisplayText(question.prompt),
       type: question.type,
       allowsMultiple: allowsMultiple(question),
       points: question.points,
-      options: question.options.map((option) => ({ id: option.id, content: option.content })),
+      audioUrl: audioUrl(questionSpeechText(question.prompt)),
+      options: question.options.map((option, index) => ({
+        id: option.id,
+        content: optionDisplayText(option.content),
+        audioUrl: question.type === "FILL_IN_THE_BLANK" ? null : audioUrl(optionSpeechText(option.content, index)),
+      })),
     })),
   };
 }

@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import { FileText } from "lucide-react";
+import { AlertCircle, CheckCircle, FileText, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLocale } from "@/lib/i18n";
 import { parseNotes } from "@/lib/notes";
+import { cn } from "@/lib/utils";
 
 // Lexical (~15 @lexical/* packages) loads on demand so it stays out of the
 // chapter's first-load JS bundle.
@@ -209,7 +210,18 @@ export function LessonNotebook({ courseId, chapterId }: LessonNotebookProps) {
             {editor}
           </div>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <p role="status" aria-live="polite" className="text-sm text-muted-foreground">
+            {/* Students missed the small grey note, so it is now a tinted, full-contrast chip with an icon. */}
+            <p
+              role="status"
+              aria-live="polite"
+              className={cn(
+                "inline-flex items-center gap-2 rounded-[2px] border-2 px-3 py-2 text-sm font-semibold text-foreground sm:text-base",
+                status === "error"
+                  ? "border-destructive bg-destructive/10"
+                  : "border-[var(--naranja-500)] bg-[var(--naranja-100)] dark:bg-secondary",
+              )}
+            >
+              <StatusIcon status={status} />
               {statusText}
             </p>
             {status === "error" && (
@@ -222,4 +234,11 @@ export function LessonNotebook({ courseId, chapterId }: LessonNotebookProps) {
       )}
     </section>
   );
+}
+
+function StatusIcon({ status }: { status: SaveStatus }) {
+  const className = "size-5 shrink-0";
+  if (status === "saving") return <Loader2 aria-hidden="true" className={cn(className, "animate-spin")} />;
+  if (status === "error") return <AlertCircle aria-hidden="true" className={cn(className, "text-destructive")} />;
+  return <CheckCircle aria-hidden="true" className={cn(className, "text-success")} />;
 }

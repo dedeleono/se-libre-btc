@@ -5,14 +5,13 @@ import { CourseMobileSidebar } from "./course-mobile-sidebar";
 
 interface CourseNavbarProps {
   course: CourseNavTree;
-  progressCount: number;
   chapterAccess: Record<string, ChapterAccess>;
 }
 
-export const CourseNavbar = ({ course, progressCount, chapterAccess }: CourseNavbarProps) => {
+export const CourseNavbar = ({ course, chapterAccess }: CourseNavbarProps) => {
   return (
     <div className="flex h-full items-center border-b-2 border-foreground bg-background px-4">
-      <CourseMobileSidebar course={course} progressCount={progressCount} chapterAccess={chapterAccess}/>
+      <CourseMobileSidebar course={course} chapterAccess={chapterAccess}/>
       <NavbarRoutes />
     </div>
   );

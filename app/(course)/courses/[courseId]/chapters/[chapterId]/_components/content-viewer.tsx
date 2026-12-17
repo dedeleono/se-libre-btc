@@ -5,7 +5,6 @@ import dynamic from "next/dynamic";
 import { Loader2, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
 import { ResourcesCard } from "./resources-card";
 import { Preview } from "@/components/preview";
 import Link from "next/link";
@@ -16,6 +15,7 @@ import { DiscussionSection } from "./discussion-section";
 import { LessonNotebook } from "./lesson-notebook";
 import { User } from "@prisma/client";
 import { useLocale } from "@/lib/i18n";
+import { CourseProgressBar } from "@/app/(course)/courses/[courseId]/_components/course-progress-bar";
 
 const WalletSimulator = dynamic(() => import("@/components/wallet-simulator"), {
   ssr: false,
@@ -44,6 +44,7 @@ interface ContentViewerProps {
   nextChapterId?: string;
   lockType?: "intro";
   completeOnEnd: boolean;
+  /** Course progress in percent, shown above the video; hidden when undefined. */
   progress?: number;
   description?: string;
   attachments?: Array<{
@@ -67,7 +68,7 @@ export const ContentViewer = ({
   nextChapterId,
   lockType,
   completeOnEnd,
-  progress = 0,
+  progress,
   description,
   attachments,
   isAuthenticated = true,
@@ -95,35 +96,50 @@ export const ContentViewer = ({
     }
   };
 
+  const hasVideo = Boolean(videoUrl || youtubeUrl);
+  const hasSummary = Boolean(description?.trim());
+  const hasReading = hasSummary || Boolean(pdfUrl || richContent);
+
+  // The video opens the lesson, right under the progress bar; the summary and explanation follow it.
+  const video = hasVideo && (
+    <Card className="overflow-hidden">
+      {videoUrl && (
+        <div className="aspect-video">
+          <video
+            className="w-full h-full"
+            src={videoUrl}
+            controls
+            onEnded={onVideoEnd}
+          />
+        </div>
+      )}
+
+      {youtubeUrl && (
+        <div className="aspect-video">
+          <iframe
+            src={youtubeUrl}
+            title={t.course.videoFrameTitle(title)}
+            className="h-full w-full border-0"
+            allowFullScreen
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          />
+        </div>
+      )}
+    </Card>
+  );
+
   const lessonBody = (
     <>
-      <Card className="overflow-hidden">
-        <div className="relative w-full">
-          {videoUrl && (
-            <div className="aspect-video">
-              <video
-                className="w-full h-full"
-                src={videoUrl}
-                controls
-                onEnded={onVideoEnd}
-              />
-            </div>
-          )}
-
-          {youtubeUrl && (
-            <div className="aspect-video">
-              <iframe
-                src={youtubeUrl}
-                title={t.course.videoFrameTitle(title)}
-                className="h-full w-full border-0"
-                allowFullScreen
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-              />
+      {hasReading && (
+        <Card className="overflow-hidden">
+          {hasSummary && (
+            <div className="p-4 sm:p-6">
+              <Preview value={description!} className="lesson-content" />
             </div>
           )}
 
           {pdfUrl && (
-            <>
+            <div className={hasSummary ? "border-t-2 border-foreground" : undefined}>
               <div className="flex justify-end border-b-2 border-foreground p-3">
                 <Button asChild variant="outline" size="sm" className="min-h-11">
                   <a href={pdfUrl} target="_blank" rel="noopener noreferrer">
@@ -140,46 +156,47 @@ export const ContentViewer = ({
                   />
                 </div>
               </div>
-            </>
+            </div>
           )}
 
           {richContent && (
-            <div className="p-4 sm:p-6">
+            <div className={hasSummary || pdfUrl ? "border-t-2 border-foreground p-4 sm:p-6" : "p-4 sm:p-6"}>
               <Preview value={richContent} className="lesson-content" />
             </div>
           )}
+        </Card>
+      )}
 
-          {!videoUrl && !youtubeUrl && !pdfUrl && !richContent && (
-            <div
-              className="dl-stamped flex h-[400px] flex-col items-center justify-center bg-secondary"
-            >
-              <div className="flex flex-col items-center space-y-4">
-                <div className="relative">
-                  <div
-                    className="flex h-20 w-20 items-center justify-center border-2 border-foreground bg-card"
-                  >
-                    <Loader2 className="h-12 w-12 animate-spin text-primary" />
-                  </div>
-                  <div
-                    className="absolute -bottom-2 -right-2 flex h-8 w-8 items-center justify-center border-2 border-foreground bg-primary"
-                  >
-                    <FileText className="h-4 w-4 text-primary-foreground" />
-                  </div>
+      {!hasVideo && !hasReading && (
+        <Card className="overflow-hidden">
+          <div
+            className="dl-stamped flex h-[400px] flex-col items-center justify-center bg-secondary"
+          >
+            <div className="flex flex-col items-center space-y-4">
+              <div className="relative">
+                <div
+                  className="flex h-20 w-20 items-center justify-center border-2 border-foreground bg-card"
+                >
+                  <Loader2 className="h-12 w-12 animate-spin text-primary" />
                 </div>
-                <div className="text-center space-y-2">
-                  <h3 className="text-lg font-bold">
-                    {t.course.loadingContent}
-                  </h3>
-                  <p className="text-sm font-semibold text-muted-foreground">
-                    {t.course.preparingLesson}
-                  </p>
+                <div
+                  className="absolute -bottom-2 -right-2 flex h-8 w-8 items-center justify-center border-2 border-foreground bg-primary"
+                >
+                  <FileText className="h-4 w-4 text-primary-foreground" />
                 </div>
               </div>
+              <div className="text-center space-y-2">
+                <h3 className="text-lg font-bold">
+                  {t.course.loadingContent}
+                </h3>
+                <p className="text-sm font-semibold text-muted-foreground">
+                  {t.course.preparingLesson}
+                </p>
+              </div>
             </div>
-          )}
-
-        </div>
-      </Card>
+          </div>
+        </Card>
+      )}
 
       {hasWalletSimulator && isAuthenticated && !isPreviewMode && (
         <WalletSimulator onLessonComplete={completeOnEnd ? () => completionRef.current?.complete() : undefined} />
@@ -199,7 +216,7 @@ export const ContentViewer = ({
       )}
 
       {completeOnEnd && isAuthenticated && !isPreviewMode && (
-        <div className="flex justify-end">
+        <div className="pt-2">
           <CompletionButton
             ref={completionRef}
             courseId={courseId}
@@ -246,18 +263,11 @@ export const ContentViewer = ({
               </Badge>
             )}
           </div>
-          {description?.trim() && <Preview value={description} className="lesson-content" />}
-          {progress > 0 && isAuthenticated && !isPreviewMode && (
-            <div className="space-y-1">
-              <div className="flex justify-between text-sm font-bold text-muted-foreground">
-                <span>{t.course.courseProgress}</span>
-                <span className="tabular-nums">{progress}%</span>
-              </div>
-              <Progress value={progress} className="h-2" />
-            </div>
-          )}
+          {progress !== undefined && isAuthenticated && !isPreviewMode && <CourseProgressBar value={progress} />}
         </header>
       </Card>
+
+      {video}
 
       {isAuthenticated ? (
         <Tabs

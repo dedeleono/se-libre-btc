@@ -86,14 +86,45 @@ describe("toQuizForPlayer", () => {
           type: "MULTIPLE_CHOICE",
           allowsMultiple: false,
           points: 1,
+          audioUrl: null,
           options: [
-            { id: "o2", content: "Dinero" },
-            { id: "o1", content: "Nada" },
+            { id: "o2", content: "Dinero", audioUrl: null },
+            { id: "o1", content: "Nada", audioUrl: null },
           ],
         },
-        { id: "q2", prompt: "Creador", type: "FILL_IN_THE_BLANK", allowsMultiple: false, points: 1, options: [] },
+        { id: "q2", prompt: "Creador", type: "FILL_IN_THE_BLANK", allowsMultiple: false, points: 1, audioUrl: null, options: [] },
       ],
     });
+  });
+
+  it("drops typed numbering and option letters, and resolves audio by the spoken text", () => {
+    const spoken: string[] = [];
+    const result = toQuizForPlayer(
+      quiz([
+        question({
+          id: "q1",
+          prompt: "1. ¿Qué es BTC?",
+          options: [
+            { id: "o1", content: "A) Dinero", isCorrect: true },
+            { id: "o2", content: "B) Nada", isCorrect: false },
+          ],
+        }),
+      ]),
+      {
+        isFinalExam: false,
+        audioUrl: (text) => {
+          spoken.push(text);
+          return text === "Opción B. Nada" ? null : `/clip/${text}`;
+        },
+      },
+    );
+
+    const [q1] = result.questions;
+    expect(q1.prompt).toBe("¿Qué es BTC?");
+    expect(q1.options.map((option) => option.content)).toEqual(["Dinero", "Nada"]);
+    expect(spoken).toEqual(["¿Qué es BTC?", "Opción A. Dinero", "Opción B. Nada"]);
+    expect(q1.audioUrl).toBe("/clip/¿Qué es BTC?");
+    expect(q1.options.map((option) => option.audioUrl)).toEqual(["/clip/Opción A. Dinero", null]);
   });
 
   it("carries each question's points and the quiz's total points", () => {
