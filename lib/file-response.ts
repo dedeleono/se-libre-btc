@@ -9,6 +9,7 @@ const INLINE_TYPES = new Set([
   "video/quicktime",
   "video/ogg",
   "application/pdf",
+  "audio/mpeg",
 ]);
 
 export function isServableKey(key: string): boolean {

@@ -79,6 +79,15 @@ The code also accepts older `BACKBLAZE_*` and AWS-compatible variable names for 
 
 If direct browser uploads fail and fall back to server-side upload, configure CORS on the Backblaze bucket to allow `PUT` from the app domain and local development origin.
 
+Quiz read-aloud audio (Google Cloud Text-to-Speech), optional:
+
+- `GOOGLE_TTS_API_KEY` — server-only API key. Without it, quizzes work as before and show no speaker buttons. Never prefix it with `NEXT_PUBLIC_`.
+- `GOOGLE_TTS_VOICE` — optional Chirp 3 HD voice name without the language prefix, for example `Aoede` (default), `Kore` or `Charon`. Changing it regenerates every clip the next time each quiz is opened in the admin.
+
+Audio is generated only from admin routes (`/api/quizzes/[quizId]/audio`), only for text that has no clip yet, and within the caps in `lib/tts/limits.ts`: 1,000 characters per text, 12,000 per request and 200,000 per month, counted in the `TtsUsage` table. Clips are stored in the bucket under `assets/audio/tts/` and always served through `/api/s3/file/...`. On the Google side, restrict the key to the Cloud Text-to-Speech API and set a budget alert; Google budgets only alert, so the in-app caps are what stop spending.
+
+To create audio for existing quizzes after deploying, open each quiz in the admin: missing audio is created when the quiz opens.
+
 Payments, when enabled:
 
 - `NEXT_PUBLIC_RECURRENTE_API_URL`

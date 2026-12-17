@@ -73,6 +73,7 @@ const API_ACCESS: Record<string, Partial<Record<Method, Access>>> = {
   "payments/set-intent/route.ts": { POST: "PUBLIC" },
   "payments/status/[paymentIntentId]/route.ts": { GET: "PUBLIC" },
   "quizzes/[quizId]/attempts/route.ts": { POST: "OWNER" },
+  "quizzes/[quizId]/audio/route.ts": { GET: "ADMIN", POST: "ADMIN" },
   "quizzes/[quizId]/questions/[questionId]/route.ts": { PATCH: "ADMIN", DELETE: "ADMIN" },
   "quizzes/[quizId]/questions/reorder/route.ts": { PATCH: "ADMIN" },
   "quizzes/[quizId]/questions/route.ts": { POST: "ADMIN" },

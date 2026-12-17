@@ -37,6 +37,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { useLocale } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
+import { QuizAudioStatus } from "./quiz-audio-status";
+
 type QuizQuestionWithOptions = QuizQuestion & {
   options: QuizOption[];
 };
@@ -166,6 +168,8 @@ export const QuizBuilder = ({
   const { t } = useLocale();
   const router = useRouter();
   const [isSaving, setIsSaving] = useState(false);
+  // Bumped after each question save or delete so the audio panel creates audio for what changed.
+  const [audioSyncToken, setAudioSyncToken] = useState(0);
   const [settings, setSettings] = useState({
     allowRetries: quiz?.allowRetries ?? true,
     showCorrectAnswers: quiz?.showCorrectAnswers ?? true,
@@ -392,6 +396,7 @@ export const QuizBuilder = ({
       }
 
       toast.success(editingQuestionId ? t.admin.questionSaved : t.admin.questionAdded);
+      setAudioSyncToken((token) => token + 1);
       resetQuestionForm();
       router.refresh();
     } catch (error: any) {
@@ -452,6 +457,7 @@ export const QuizBuilder = ({
         resetQuestionForm();
       }
       toast.success(t.admin.questionDeleted);
+      setAudioSyncToken((token) => token + 1);
       router.refresh();
     } catch {
       toast.error("Could not delete question");
@@ -601,6 +607,8 @@ export const QuizBuilder = ({
           </label>
         </div>
       </div>
+
+      {quiz && <QuizAudioStatus quizId={quiz.id} syncToken={audioSyncToken} />}
 
       <form noValidate onSubmit={saveQuestion} className="rounded-md border bg-card shadow-sm">
         <div className="flex flex-col gap-3 border-b p-5 sm:flex-row sm:items-center sm:justify-between">

@@ -15,13 +15,11 @@ import { useLocale } from "@/lib/i18n";
 
 interface CourseMobileSidebarProps {
   course: CourseNavTree;
-  progressCount: number;
   chapterAccess: Record<string, ChapterAccess>;
 }
 
 export const CourseMobileSidebar = ({
   course,
-  progressCount,
   chapterAccess,
 }: CourseMobileSidebarProps) => {
   const { data: session } = useSession();
@@ -48,7 +46,6 @@ export const CourseMobileSidebar = ({
           isAuthenticated={!!session?.user}
           chapterAccess={chapterAccess}
           currentUserRole={currentUserRole}
-          progressCount={progressCount}
         />
       </SheetContent>
     </Sheet>

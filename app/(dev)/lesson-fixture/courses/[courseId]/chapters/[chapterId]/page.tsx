@@ -8,9 +8,15 @@ import { LESSON_FIXTURES } from "../../../../fixtures";
 
 const user = { id: "fixture-user", name: "Ana", email: "ana@example.com", image: null } as unknown as User;
 
-export default async function LessonNotesFixturePage(props: { params: Promise<{ courseId: string; chapterId: string }> }) {
+export default async function LessonNotesFixturePage(props: {
+  params: Promise<{ courseId: string; chapterId: string }>;
+  searchParams: Promise<{ video?: string }>;
+}) {
   devFixtureOnly();
   const { courseId, chapterId } = await props.params;
+  // ?video=<YouTube embed URL> shows the lesson with a video on top, as most real lessons have.
+  const { video } = await props.searchParams;
+  const youtubeUrl = video?.startsWith("https://www.youtube.com/embed/") ? video : undefined;
   const lesson = LESSON_FIXTURES["long-description"];
   return (
     <div className="dl-app flex min-h-screen w-full max-w-full overflow-x-clip">
@@ -24,9 +30,12 @@ export default async function LessonNotesFixturePage(props: { params: Promise<{ 
           title={lesson.title}
           description={lesson.description}
           richContent={lesson.richContent}
+          youtubeUrl={youtubeUrl}
           courseId={courseId}
           chapterId={chapterId}
-          completeOnEnd={false}
+          completeOnEnd
+          progress={40}
+          nextChapterId="ch-2"
           isAuthenticated
           currentUser={user}
           attachments={[

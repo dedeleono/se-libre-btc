@@ -866,3 +866,24 @@ enum CertificateDesign {
   STANDARD
   PUNK
 }
+
+// Read-aloud audio for quiz text (Google Text-to-Speech). Content-addressed: `hash` covers the spoken
+// text and the voice settings, so unchanged text is never sent to Google again, whatever its row ids.
+model TtsClip {
+  id         String   @id @default(uuid())
+  hash       String   @unique
+  storageKey String
+  voice      String
+  characters Int
+
+  createdAt DateTime @default(now())
+}
+
+// Characters sent to Google per calendar month (UTC, "YYYY-MM"). Generation stops at the monthly cap
+// in lib/tts/limits.ts, so a bug or a leaked key cannot run up a bill.
+model TtsUsage {
+  month      String @id
+  characters Int    @default(0)
+
+  updatedAt DateTime @updatedAt
+}
